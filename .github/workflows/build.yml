@@ -16,16 +16,13 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake pkg-config libwayland-dev wayland-protocols
-
-      - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+          sudo apt-get install -y libwayland-dev wayland-protocols
 
       - name: Build
-        run: cmake --build build
+        run: cargo build --release
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: idlerd
-          path: build/idlerd
+          path: target/release/idlerd
