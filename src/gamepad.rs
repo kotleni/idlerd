@@ -19,7 +19,7 @@ pub struct State {
 fn is_gamepad(fd: i32) -> bool {
     let mut bits = [0u8; 128];
     let req: libc::c_ulong = 0x80804521;
-    let ret = unsafe { libc::ioctl(fd, req, bits.as_mut_ptr()) };
+    let ret = unsafe { libc::ioctl(fd, req as _, bits.as_mut_ptr()) };
     if ret < 0 {
         return false;
     }
@@ -30,7 +30,7 @@ fn is_gamepad(fd: i32) -> bool {
 fn device_name(fd: i32) -> String {
     let mut buf = [0u8; 64];
     let req: libc::c_ulong = 0x80404506;
-    let ret = unsafe { libc::ioctl(fd, req, buf.as_mut_ptr()) };
+    let ret = unsafe { libc::ioctl(fd, req as _, buf.as_mut_ptr()) };
     if ret < 0 {
         return "Unknown".to_string();
     }
@@ -69,8 +69,7 @@ impl State {
                 Ok(p) => p,
                 Err(_) => continue,
             };
-            let fd =
-                unsafe { libc::open(cpath.as_ptr(), libc::O_RDONLY | libc::O_NONBLOCK) };
+            let fd = unsafe { libc::open(cpath.as_ptr(), libc::O_RDONLY | libc::O_NONBLOCK) };
             if fd < 0 {
                 continue;
             }
@@ -83,11 +82,7 @@ impl State {
             let name = device_name(fd);
             if self.items.len() < MAX_GAMEPADS {
                 println!("[gamepad] found: {path} ({name})");
-                self.items.push(Item {
-                    fd,
-                    num,
-                    name,
-                });
+                self.items.push(Item { fd, num, name });
             } else {
                 eprintln!("[warn] max gamepads reached, ignoring {path}");
                 unsafe {
@@ -115,8 +110,7 @@ impl State {
         let fd = self.items[index].fd;
         let mut buf = [0u8; 24];
         loop {
-            let n =
-                unsafe { libc::read(fd, buf.as_mut_ptr() as *mut c_void, buf.len()) };
+            let n = unsafe { libc::read(fd, buf.as_mut_ptr() as *mut c_void, buf.len()) };
             if n != buf.len() as isize {
                 break;
             }
@@ -143,13 +137,8 @@ impl State {
     pub fn handle_inotify(&mut self) {
         let mut buf = [0u8; 4096];
         loop {
-            let n = unsafe {
-                libc::read(
-                    self.inotify_fd,
-                    buf.as_mut_ptr() as *mut c_void,
-                    buf.len(),
-                )
-            };
+            let n =
+                unsafe { libc::read(self.inotify_fd, buf.as_mut_ptr() as *mut c_void, buf.len()) };
             if n <= 0 {
                 break;
             }
